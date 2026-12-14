@@ -1,5 +1,16 @@
 <?php
 
+use Moox\Category\Forms\TaxonomyCreateForm;
+use Moox\Category\Models\Category;
+use Moox\Category\Resources\CategoryResource;
+use Moox\Draft\Models\Draft;
+use Moox\Draft\Models\DraftTranslation;
+use Moox\Draft\Resources\DraftResource;
+use Moox\Media\Resources\MediaResource;
+use Moox\News\Resources\NewsResource;
+use Moox\Tag\Models\Tag;
+use Moox\Tag\Resources\TagResource;
+
 /*
 |--------------------------------------------------------------------------
 | Moox Configuration
@@ -16,7 +27,6 @@
 */
 return [
     'readonly' => false,
-
     'resources' => [
         'draft' => [
 
@@ -66,28 +76,50 @@ return [
                     ],
                 ],
             ],
+
+            'scopes' => [
+                'allowed' => [
+                    'news' => [
+                        'resource' => NewsResource::class,
+                    ],
+                    'media' => [
+                        'resource' => MediaResource::class,
+                    ],
+                    'tag' => [
+                        'resource' => TagResource::class,
+                    ],
+                    'category' => [
+                        'resource' => CategoryResource::class,
+                    ],
+                ],
+                'registry' => [
+                    'sources' => [
+                        'draft' => Draft::class,
+                    ],
+                ],
+            ],
         ],
     ],
     'relations' => [],
     'taxonomies' => [
         'category' => [
             'label' => 'trans//core::core.category',
-            'model' => \Moox\Category\Models\Category::class,
+            'model' => Category::class,
             'table' => 'categorizables',
             'relationship' => 'categorizable',
             'foreignKey' => 'categorizable_id',
             'relatedKey' => 'category_id',
-            'createForm' => \Moox\Category\Moox\Entities\Categories\Category\Forms\TaxonomyCreateForm::class,
+            'createForm' => TaxonomyCreateForm::class,
             'hierarchical' => true,
         ],
         'tag' => [
             'label' => 'trans//core::core.tag',
-            'model' => \Moox\Tag\Models\Tag::class,
+            'model' => Tag::class,
             'table' => 'taggables',
             'relationship' => 'taggable',
             'foreignKey' => 'taggable_id',
             'relatedKey' => 'tag_id',
-            'createForm' => \Moox\Tag\Forms\TaxonomyCreateForm::class,
+            'createForm' => Moox\Tag\Forms\TaxonomyCreateForm::class,
             'hierarchical' => false,
         ],
     ],
@@ -102,11 +134,11 @@ return [
    |
    */
     'user_models' => [
-        \App\Models\User::class => [
+        App\Models\User::class => [
             'title_attribute' => 'name',
             'label' => 'App User',
         ],
-        \Moox\User\Models\User::class => [
+        User::class => [
             'title_attribute' => 'name',
             'label' => 'Moox User',
         ],
@@ -127,4 +159,54 @@ return [
     |
     */
     'navigation_group' => 'DEV',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Audit defaults
+    |--------------------------------------------------------------------------
+    |
+    | Registered with moox/audit when installed. Override in config/audit.php.
+    | Disable this package: set enabled => false (or AUDIT_ENABLED=false globally).
+    |
+    */
+
+    'audit' => [
+        'enabled' => true,
+        'models' => [
+            Draft::class => [
+                'preset' => 'draft_main',
+                'log_name' => 'draft',
+                'attributes' => [
+                    'is_active',
+                    'status',
+                    'type',
+                    'color',
+                    'due_at',
+                ],
+            ],
+            DraftTranslation::class => [
+                'preset' => 'draft_translation',
+                'log_name' => 'draft',
+                'attributes' => [
+                    'title',
+                    'slug',
+                    'permalink',
+                    'description',
+                    'content',
+                    'translation_status',
+                    'author_id',
+                    'author_type',
+                ],
+            ],
+        ],
+        'filament' => [
+            DraftResource::class => [
+                'owner_model' => Draft::class,
+                'aggregate_subjects' => [
+                    DraftTranslation::class => 'translations',
+                ],
+            ],
+        ],
+    ],
+
 ];

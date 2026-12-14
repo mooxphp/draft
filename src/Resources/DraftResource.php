@@ -1,6 +1,6 @@
 <?php
 
-namespace Moox\Draft\Moox\Entities\Drafts\Draft;
+namespace Moox\Draft\Resources;
 
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DateTimePicker;
@@ -18,23 +18,29 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Validation\Rules\Unique;
 use Moox\Core\Entities\Items\Draft\BaseDraftResource;
+use Moox\Core\Traits\HasCustomFields;
+use Moox\Core\Traits\InteractsWithAuditResourceRelations;
 use Moox\Core\Traits\Tabs\HasResourceTabs;
 use Moox\Core\Traits\Taxonomy\HasResourceTaxonomy;
 use Moox\Draft\Models\Draft;
-use Moox\Draft\Moox\Entities\Drafts\Draft\Pages\CreateDraft;
-use Moox\Draft\Moox\Entities\Drafts\Draft\Pages\EditDraft;
-use Moox\Draft\Moox\Entities\Drafts\Draft\Pages\ListDrafts;
-use Moox\Draft\Moox\Entities\Drafts\Draft\Pages\ViewDraft;
+use Moox\Draft\Resources\DraftResource\Pages\CreateDraft;
+use Moox\Draft\Resources\DraftResource\Pages\EditDraft;
+use Moox\Draft\Resources\DraftResource\Pages\ListDrafts;
+use Moox\Draft\Resources\DraftResource\Pages\ViewDraft;
 use Moox\Localization\Filament\Tables\Columns\TranslationColumn;
 use Moox\Media\Forms\Components\MediaPicker;
 use Moox\Slug\Forms\Components\TitleWithSlugInput;
 
 class DraftResource extends BaseDraftResource
 {
+    use HasCustomFields;
     use HasResourceTabs;
     use HasResourceTaxonomy;
+    use InteractsWithAuditResourceRelations;
 
     protected static ?string $model = Draft::class;
+
+    protected static ?string $recordTitleAttribute = 'title';
 
     protected static string|\BackedEnum|null $navigationIcon = 'gmdi-description';
 
@@ -106,6 +112,7 @@ class DraftResource extends BaseDraftResource
                                 ->label(__('core::core.description')),
                             MarkdownEditor::make('content')
                                 ->label(__('core::core.content')),
+                            ...static::customFieldComponents(),
                             Grid::make(2)
                                 ->schema([
                                     static::getFooterActions()->columnSpan(1),
@@ -134,6 +141,7 @@ class DraftResource extends BaseDraftResource
                                     ColorPicker::make('color')
                                         ->label(__('core::core.color')),
                                 ]),
+                            ...static::customFieldComponents('sidebar'),
                             Section::make('')
                                 ->schema([
                                     ...static::getStandardCopyableFields(),
@@ -166,6 +174,7 @@ class DraftResource extends BaseDraftResource
                     ->boolean()
                     ->label('Active')
                     ->sortable(),
+                ...static::customFieldColumns(),
                 TextColumn::make('description')
                     ->limit(50)
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -201,6 +210,7 @@ class DraftResource extends BaseDraftResource
                     ->options(['Post' => 'Post', 'Page' => 'Page']),
                 ...static::getTaxonomyFilters(),
                 static::getLocaleFilter(),
+                ...static::customFieldFilters(),
             ])->deferFilters(false)
             ->persistFiltersInSession();
     }
